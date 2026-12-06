@@ -173,7 +173,7 @@ Luna/
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/luna.git
+git clone https://github.com/shiroshi1711/luna.git
 cd luna
 ```
 
