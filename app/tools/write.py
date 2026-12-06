@@ -197,7 +197,7 @@ def update_note(
     if not target_path.is_file():
         raise FileNotFoundError(f"Note does not exist : {note_path}")
 
-    if expected_hash is None:
+    if expected_hash is not None:
         current_hash = get_note_hash(note_path)
 
         if current_hash != expected_hash:

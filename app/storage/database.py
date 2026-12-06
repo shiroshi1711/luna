@@ -120,7 +120,7 @@ def create_pending_change(
         operation : str,
         note_path : str,
         content : str,
-        original_hash :  str =  None,
+        original_hash :  str | None =  None,
         expires_minutes : int = 30
 ) -> str:
     """Save a proposed note change without modifying the vault"""
@@ -164,8 +164,12 @@ def create_pending_change(
             )
         )
 
+        connection.commit()    
+
     finally:
         connection.close()
+
+    return proposal_id       
 
 
 def update_proposal_status(
@@ -203,6 +207,32 @@ def update_proposal_status(
     finally:
         connection.close()
 
+
+def expire_pending_changes() -> int:
+    """Expire proposals that have passed their deadline."""
+
+    now = datetime.now(timezone.utc).isoformat()
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.execute(
+            """
+            UPDATE pending_changes
+            SET status = 'expired'
+            WHERE status = 'pending'
+              AND expires_at <= ?
+            """,
+            (now,)
+        )
+
+        connection.commit()
+        return cursor.rowcount
+
+    finally:
+        connection.close()
+
+
 def get_pending_changes(
         chat_id : int,
         user_id : int,
@@ -223,3 +253,15 @@ def get_pending_changes(
         ).fetchall()
 
     return [dict(row) for row in rows]
+
+
+
+
+def get_proposal(proposal_id: str) -> dict | None:
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT * FROM pending_changes WHERE proposal_id = ?",
+            (proposal_id,),
+        ).fetchone()
+    return dict(row) if row else None
+

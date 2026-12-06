@@ -2,10 +2,25 @@ import inspect
 import json
 
 from google import genai
-from google.genai import types
+from google.genai import types, errors
 from app.agent.tool_registry import TOOLS
 from app.config.settings import get_settings
+from tenacity import retry,  retry_if_exception, stop_after_attempt, wait_exponential
 
+
+def is_temporary(error: BaseException) -> bool:
+    """True for errors that usually go away if we wait and try again."""
+    return isinstance(error, errors.APIError) and error.code in (429, 500, 503, 504)
+
+
+@retry(
+    retry=retry_if_exception(is_temporary),
+    stop=stop_after_attempt(3),
+    wait=wait_exponential(multiplier=2, min=2, max=20),
+    reraise=True,
+)
+async def generate(client, **kwargs):
+    return await client.models.generate_content(**kwargs)
 
 
 MAX_TOOL_CALLS = 5
@@ -197,6 +212,7 @@ async def _run_tool(
     try:
         return await function(**arguments)
     except Exception as error:
+        print("DEBUG tool failed:", tool_name, repr(error))
         return {"error": f"Tool execution failed: {error}"}
 
 
@@ -209,7 +225,7 @@ async def run_agent(
 
     settings = get_settings()
 
-    if not settings.llm_api_key.get_secret_value():
+    if not settings.llm_api_key.get_secret_value:
         raise ValueError("Gemini API key is not configured.")
 
     api_key = settings.llm_api_key.get_secret_value()
@@ -259,11 +275,12 @@ async def run_agent(
                 tools=offer_tools,
             )
 
-            response = await client.models.generate_content(
+            response = await generate(
+                client,
                 model=settings.llm_model,
                 contents=contents,
                 config=config,
-            )
+)
 
             # Extract function calls requested by Gemini.
             function_calls = response.function_calls or []
