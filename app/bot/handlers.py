@@ -51,11 +51,11 @@ async def send_pending_proposal(
             keyboard = InlineKeyboardMarkup(
                 inline_keyboard=[
                     [InlineKeyboardButton(
-                        text="🗑️ Yes, delete this note",
+                        text=" Yes, delete this note",
                         callback_data=f"approve:{proposal['proposal_id']}",
                     )],
                     [InlineKeyboardButton(
-                        text="↩️ No, keep it",
+                        text="No, keep it",
                         callback_data=f"reject:{proposal['proposal_id']}",
                     )],
                 ]
@@ -76,7 +76,6 @@ async def send_pending_proposal(
                 ]
             )
 
-        # Same level as the if/else above: runs once per proposal.
         await message.answer(
             f"Proposal: {proposal['operation']} → {proposal['note_path']}",
             reply_markup=keyboard,
@@ -118,7 +117,7 @@ async def decision_callback(callback: CallbackQuery):
                 result = create_note(path, proposal["content"])
             elif op == "update":
                 result = update_note(path, proposal["content"], proposal["original_hash"])
-            else:  # delete
+            else:
                 result = delete_note(path, proposal["original_hash"])
 
             update_proposal_status(proposal_id, "approved", "completed")
@@ -128,7 +127,7 @@ async def decision_callback(callback: CallbackQuery):
             update_proposal_status(proposal_id, "approved", "failed")
             text = f" Could not apply the change: {error}"
 
-    await callback.message.edit_text(text)  # also removes the buttons
+    await callback.message.edit_text(text)
     await callback.answer()
 
 
@@ -136,11 +135,6 @@ async def decision_callback(callback: CallbackQuery):
 @router.message(Command("start"))
 async def start_command(message : Message ):
     await message.answer("Agentic knowledge management system is online..")
-
-
-@router.message(Command("reindex"))
-async def reindex_command():
-    pass
 
 
 @router.message(Command('read'))
@@ -170,7 +164,6 @@ async def read_command(
     except (ValueError, FileNotFoundError, OSError, UnicodeError) as error:
         
         await message.answer(f"an error occured: {error}")        
-
 
 
 
