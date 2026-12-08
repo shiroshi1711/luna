@@ -262,8 +262,7 @@ async def run_agent(
     ).aio as client:
 
         while True:
-
-            # Stop offering tools once the limit is reached.
+            
             offer_tools = (
                 GEMINI_TOOLS
                 if tool_calls_made < MAX_TOOL_CALLS
