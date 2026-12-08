@@ -1,0 +1,20 @@
+services:
+  agentic_luna_wiki:
+    build: .
+    container_name: agentic_luna_wiki
+
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    environment:
+      - PYTHONBUFFERED=1
+      - VAULT_PATH=/vault
+
+    tty: true
+
+    stdin_open: true
+
+    volumes:
+      - ${VAULT_PATH}:/vault
